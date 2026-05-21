@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Modern</title>
+    <style>
+        /* --- DESAIN BODY --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            margin: 0;
+            padding: 10px;
+        }
+
+        /* --- KOTAK KALKULATOR --- */
+        .calculator {
+            width: 320px;
+            background: #22252d;
+            border-radius: 30px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+
+        /* --- LAYAR TARLIN --- */
+        .display-container {
+            background: #1a1d23;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: right;
+            height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        #history {
+            color: #888;
+            font-size: 1.1rem;
+            min-height: 20px;
+            opacity: 0.7;
+        }
+
+        #display {
+            color: #fff;
+            font-size: 3rem;
+            font-weight: bold;
+            word-wrap: break-word;
+            overflow: hidden;
+        }
+
+        /* --- GRID TOMBOL --- */
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button {
+            padding: 18px;
+            font-size: 1.4rem;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.1s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button:active {
+            transform: scale(0.95);
+            opacity: 0.8;
+        }
+
+        /* --- WARNA TOMBOL --- */
+        /* Tombol Angka Abu */
+        .btn-num {
+            background: #2b2f38;
+            color: #fff;
+        }
+        .btn-num:hover { background: #3a3f48; }
+
+        /* Tombol Operator Orange */
+        .btn-op {
+            background: #ff9f43;
+            color: #fff;
+        }
+        .btn-op:hover { background: #ffb06b; }
+
+        /* Tombol AC Merah */
+        .btn-ac {
+            background: #ff6b6b;
+            color: #fff;
+        }
+        .btn-ac:hover { background: #ff8585; }
+
+        /* Tombol Sama Dengan Hijau */
+        .btn-eq {
+            background: #1dd1a1;
+            color: #fff;
+            grid-column: span 2;
+        }
+        .btn-eq:hover { background: #2ee3b1; }
+
+        /* Tombol NolLebar */
+        .btn-0 {
+            grid-column: span 2;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator">
+    <!-- Layar Display -->
+    <div class="display-container">
+        <div id="history"></div>
+        <div id="display">0</div>
+    </div>
+
+    <!-- Tombol Tombol -->
+    <div class="buttons">
+        <!-- Baris 1 -->
+        <button class="btn-ac" onclick="clearAll()">AC</button>
+        <button class="btn-op" onclick="percentage()">%</button>
+        <button class="btn-op" onclick="setOperator('/')">÷</button>
+        <button class="btn-op" onclick="setOperator('x')">×</button>
+
+        <!-- Baris 2 -->
+        <button class="btn-num" onclick="appendNumber('7')">7</button>
+        <button class="btn-num" onclick="appendNumber('8')">8</button>
+        <button class="btn-num" onclick="appendNumber('9')">9</button>
+        <button class="btn-op" onclick="setOperator('-')">−</button>
+
+        <!-- Baris 3 -->
+        <button class="btn-num" onclick="appendNumber('4')">4</button>
+        <button class="btn-num" onclick="appendNumber('5')">5</button>
+        <button class="btn-num" onclick="appendNumber('6')">6</button>
+        <button class="btn-op" onclick="setOperator('+')">+</button>
+
+        <!-- Baris 4 -->
+        <button class="btn-num" onclick="appendNumber('1')">1</button>
+        <button class="btn-num" onclick="appendNumber('2')">2</button>
+        <button class="btn-num" onclick="appendNumber('3')">3</button>
+        <button class="btn-eq" onclick="calculate()" class="row-4">=</button>
+
+        <!-- Baris 5 -->
+        <button class="btn-num btn-0" onclick="appendNumber('0')">0</button>
+        <button class="btn-num" onclick="appendNumber('.')">.</button>
+    </div>
+</div>
+
+<script>
+    // Variabel
+    let currentInput = '0';
+    let previousInput = null;
+    let operator = null;
+    let shouldResetScreen = false;
+    let isResultMode = false;
+
+    const display = document.getElementById('display');
+    const historyDisplay = document.getElementById('history');
+
+    function updateDisplay() {
+        let num = currentInput;
+        // Jika angka terlalu panjang
+        if (num.length > 12) {
+            num = parseFloat(num).toExponential(5);
+        }
+        display.innerText = num;
+    }
+
+    // Fungsi Tombol Angka & Titik (.)
+    function appendNumber(num) {
+        // Jika sebelumnya sudah hasil, hapus dan ganti angka baru
+        if (isResultMode) {
+            currentInput = '';
+            isResultMode = false;
+            historyDisplay.innerText = '';
+        }
+
+        if (shouldResetScreen) {
+            currentInput = '';
+            shouldResetScreen = false;
+        }
+
+        // Cegah angka 0 di depan (kecuali mau pasang titik)
+        if (currentInput === '0' && num !== '.') {
+            currentInput = num;
+        }
+        // Kalau sudah ada 0 dan mau pasang titik (contoh: 0.5)
+        else if (currentInput === '0' && num === '.') {
+            currentInput = '0.';
+        }
+        // Biasa: tambahin angka
+        else {
+            // CEGAH DOBEL TITIK: Jangan punya 2 titik dalam 1 angka
+            if (num === '.' && currentInput.includes('.')) {
+                return;
+            }
+            currentInput += num;
+        }
+
+        updateDisplay();
+    }
+
+    // Fungsi Operator (+, -, x, /)
+    function setOperator(op) {
+        // Langsung hitung kalau sebelumnya ada angka
+        if (previousInput !== null && operator !== null && !shouldResetScreen) {
+            calculate();
+        }
+
+        operator = op;
+        previousInput = currentInput;
+        shouldResetScreen = true;
+        
+        // Tampilkan riwayat operasi (misal: 5 +)
+        let symbol = op;
+        if(op === 'x') symbol = '×';
+        if(op === '/') symbol = '÷';
+        historyDisplay.innerText = `${currentInput} ${symbol}`;
+    }
+
+    // Fungsi Sama Dengan (=)
+    function calculate() {
+        if (operator === null || previousInput === null) return;
+
+        let result;
+        const prev = parseFloat(previousInput);
+        const curr = parseFloat(currentInput);
+
+        switch (operator) {
+            case '+': result = prev + curr; break;
+            case '-': result = prev - curr; break;
+            case 'x': result = prev * curr; break;
+            case '/': 
+                if (curr === 0) {
+                    alert("Tidak bisa bagi 0!");
+                    return;
+                }
+                result = prev / curr; 
+                break;
+            default: return;
+        }
+
+        // Bulatkin desimal kalau kepanjangan
+        if (!Number.isInteger(result)) {
+            result = parseFloat(result.toFixed(8));
+        }
+
+        currentInput = result.toString();
+        operator = null;
+        previousInput = null;
+        isResultMode = true;
+        
+        historyDisplay.innerText = '';
+        updateDisplay();
+    }
+
+    // Fungsi AC (Hapus)
+    function clearAll() {
+        currentInput = '0';
+        previousInput = null;
+        operator = null;
+        isResultMode = false;
+        shouldResetScreen = false;
+        historyDisplay.innerText = '';
+        updateDisplay();
+    }
+
+    // Fungsi Persen (%)
+    function percentage() {
+        let val = parseFloat(currentInput);
+        val = val / 100;
+        currentInput = val.toString();
+        updateDisplay();
+    }
+</script>
+
+</body>
+</html>
